@@ -96,9 +96,14 @@ def add_form_features(df: pd.DataFrame, game_logs: pd.DataFrame, runs: pd.DataFr
     s["short"] = (s["batters_faced"] <= 15).astype(float).where(s["batters_faced"].notna())
 
     g = s.groupby("pitcher_id")
-    prev = lambda c: g[c].shift(1)
-    roll = lambda c, w: g[c].transform(lambda x: x.shift(1).rolling(w, min_periods=1).sum())
-    full = lambda c, w: g[c].transform(lambda x: x.shift(1).rolling(w, min_periods=w).sum())
+    def prev(c):
+        return g[c].shift(1)
+
+    def roll(c, w):
+        return g[c].transform(lambda x: x.shift(1).rolling(w, min_periods=1).sum())
+
+    def full(c, w):
+        return g[c].transform(lambda x: x.shift(1).rolling(w, min_periods=w).sum())
     s["last_start_k_surprise"] = prev("k_surprise")
     s["last_start_short"] = prev("short")
     s["last_start_bad"] = prev("bad_start")

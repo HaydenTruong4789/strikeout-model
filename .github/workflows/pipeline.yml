@@ -2,12 +2,13 @@ name: pipeline
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
   pull_request:
     branches: [main]
   schedule:
-    # Mondays 09:00 UTC, April through September only.
-    - cron: "0 9 * 4-9 1"
+    # Mondays 09:00 UTC, March through November (regular season and postseason).
+    # A week with no new games exits early without committing anything.
+    - cron: "0 9 * 3-11 1"
   workflow_dispatch:
     inputs:
       force_retrain:
@@ -24,8 +25,8 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -40,8 +41,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip

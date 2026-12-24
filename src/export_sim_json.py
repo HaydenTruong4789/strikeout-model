@@ -57,9 +57,18 @@ import pandas as pd
 
 from build_features import FEATURES, FEATURES_PATH, TARGET, build_features
 from distribution import PROB_METHOD, THRESHOLDS, Distribution, prob_at_least
-from fetch_data import (GAME_COLUMNS, LINEUP_COLUMNS, TEAM_GAME_COLUMNS, UPCOMING_COLUMNS, load_game_logs,
-                        load_raw)
-from fetch_data import STATCAST_RAW_DIR, STRIKEOUT_EVENTS, SWING_DESCRIPTIONS, WHIFF_DESCRIPTIONS
+from fetch_data import (
+    GAME_COLUMNS,
+    LINEUP_COLUMNS,
+    STATCAST_RAW_DIR,
+    STRIKEOUT_EVENTS,
+    SWING_DESCRIPTIONS,
+    TEAM_GAME_COLUMNS,
+    UPCOMING_COLUMNS,
+    WHIFF_DESCRIPTIONS,
+    load_game_logs,
+    load_raw,
+)
 from predict_upcoming import UPCOMING_PATH
 from train import make_blend
 
@@ -212,7 +221,7 @@ def k_pitches(pitches: pd.DataFrame, limit: int = 120) -> list[dict]:
     return [
         {"type": r.pitch_name, "velo": round(float(r.release_speed), 1) if pd.notna(r.release_speed) else None,
          "px": round(float(r.plate_x), 2), "pz": round(float(z), 2), "looking": r.description == "called_strike"}
-        for r, z in zip(k.itertuples(), pz)
+        for r, z in zip(k.itertuples(), pz, strict=True)
     ]
 
 
@@ -285,7 +294,8 @@ def matchup_predictions(min_starts: int = 5) -> tuple[pd.DataFrame, dict]:
     # series doesn't count) and whether it's a dome.
     games = raw["games"].copy()
     home = logs[(logs["is_home"] == 1) & (logs["season"] == season)][["game_pk", "team_id", "game_date"]]
-    home = home.drop_duplicates("game_pk").merge(games[["game_pk", "venue_id", "venue_name", "condition"]], on="game_pk")
+    venues = games[["game_pk", "venue_id", "venue_name", "condition"]]
+    home = home.drop_duplicates("game_pk").merge(venues, on="game_pk")
     usual = home.groupby("team_id")["venue_id"].agg(lambda v: v.mode().iloc[0])
     home = home[home["venue_id"] == home["team_id"].map(usual)]
     park = home.sort_values("game_date").groupby("team_id").tail(1).set_index("team_id")

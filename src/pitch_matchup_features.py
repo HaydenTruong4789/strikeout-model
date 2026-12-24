@@ -68,7 +68,8 @@ def summarize(pitches: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     df["game_date"] = pd.to_datetime(df["game_date"]).dt.strftime("%Y-%m-%d")
 
     def by(who: str) -> pd.DataFrame:
-        t = df.pivot_table(index=["game_pk", who, "game_date"], columns="cls", values=KINDS, aggfunc="sum", fill_value=0)
+        t = df.pivot_table(index=["game_pk", who, "game_date"], columns="cls", values=KINDS, aggfunc="sum",
+                           fill_value=0)
         t.columns = [f"{k}_{c}" for k, c in t.columns]
         return t.reindex(columns=COUNT_COLS, fill_value=0).reset_index()
 
@@ -78,7 +79,8 @@ def summarize(pitches: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 def build_fine_cache(force: bool = False) -> dict[str, pd.DataFrame]:
     """Summarize every raw chunk not yet cached; return all pitcher and batter class counts."""
     out_p, out_b = FINE_DIR / "pitcher", FINE_DIR / "batter"
-    out_p.mkdir(parents=True, exist_ok=True); out_b.mkdir(parents=True, exist_ok=True)
+    out_p.mkdir(parents=True, exist_ok=True)
+    out_b.mkdir(parents=True, exist_ok=True)
     raws = sorted(STATCAST_RAW_DIR.glob("*.parquet"))
     if not raws:
         raise RuntimeError(f"No raw Statcast chunks in {STATCAST_RAW_DIR}.")
@@ -151,7 +153,8 @@ def add_pitch_matchup_features(df: pd.DataFrame, lineups: pd.DataFrame, fine: di
     lu["batter_id"] = lu["batter_id"].astype("int64")
     lu = prior_totals(lu, bat, ["batter_id"], rate_cols, prefix="b_")
     lu = prior_totals(lu, bat, [], rate_cols, prefix="lg_")
-    b_rates = pd.DataFrame(_rates(lu, "b_", _league(lu), SHRINK["batter_whiff"], SHRINK["batter_chase"]), index=lu.index)
+    b_rates = pd.DataFrame(_rates(lu, "b_", _league(lu), SHRINK["batter_whiff"], SHRINK["batter_chase"]),
+                           index=lu.index)
     w = pd.Series(LINEUP_PA_WEIGHTS[(lu["batting_order"].clip(1, 9) - 1).astype(int)], index=lu.index)
     g = [lu["game_pk"], lu["pitcher_id"]]
     lineup = {}
@@ -163,15 +166,17 @@ def add_pitch_matchup_features(df: pd.DataFrame, lineups: pd.DataFrame, fine: di
     lineup_rows = df[["game_pk", "pitcher_id"]].merge(lineup, on=["game_pk", "pitcher_id"], how="left")
 
     for kind, name in (("whiff", "matchup_whiff_fine"), ("chase", "matchup_chase_fine")):
-        num = np.zeros(len(df)); den = np.zeros(len(df))
+        num = np.zeros(len(df))
+        den = np.zeros(len(df))
         for j, c in enumerate(FINE_CLASSES):
             p = p_rates[f"{kind}_{c}"].to_numpy(float)
             b = lineup_rows[f"{kind}_{c}"].to_numpy(float)
-            l = lg[f"{kind}_{c}"].to_numpy(float)
-            o = odds(p) * odds(b) / odds(l)
+            lgr = lg[f"{kind}_{c}"].to_numpy(float)
+            o = odds(p) * odds(b) / odds(lgr)
             v = o / (1 + o)
             u = usage[:, j]
-            ok = ~np.isnan(v) & ~np.isnan(u) & ~np.isnan(p) & ~np.isnan(b) & ~np.isnan(l)
-            num += np.where(ok, u * v, 0.0); den += np.where(ok, u, 0.0)
+            ok = ~np.isnan(v) & ~np.isnan(u) & ~np.isnan(p) & ~np.isnan(b) & ~np.isnan(lgr)
+            num += np.where(ok, u * v, 0.0)
+            den += np.where(ok, u, 0.0)
         df[name] = np.where(den > 0.5, num / np.where(den > 0, den, 1), np.nan)
     return df

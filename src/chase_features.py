@@ -67,7 +67,8 @@ def summarize_chase(pitches: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 def build_chase_cache(force: bool = False) -> dict[str, pd.DataFrame]:
     """Summarize every raw chunk not yet cached; return all pitcher and batter chase counts."""
     out_p, out_b = CHASE_DIR / "pitcher", CHASE_DIR / "batter"
-    out_p.mkdir(parents=True, exist_ok=True); out_b.mkdir(parents=True, exist_ok=True)
+    out_p.mkdir(parents=True, exist_ok=True)
+    out_b.mkdir(parents=True, exist_ok=True)
     raws = sorted(STATCAST_RAW_DIR.glob("*.parquet"))
     if not raws:
         raise RuntimeError(f"No raw Statcast chunks in {STATCAST_RAW_DIR}.")
@@ -78,7 +79,9 @@ def build_chase_cache(force: bool = False) -> dict[str, pd.DataFrame]:
         bat.to_parquet(out_b / path.name, index=False)
         pit.to_parquet(out_p / path.name, index=False)
         log.info("chase counts for %s", path.name)
-    load = lambda d: pd.concat([pd.read_parquet(f) for f in sorted(d.glob("*.parquet"))], ignore_index=True)
+    def load(d):
+        return pd.concat([pd.read_parquet(f) for f in sorted(d.glob("*.parquet"))], ignore_index=True)
+
     return {"pitcher": load(out_p), "batter": load(out_b)}
 
 
