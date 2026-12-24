@@ -7,6 +7,10 @@ The second tab lets you pick a season, a pitcher and one of their starts to
 see what the model predicted before the game, next to what actually
 happened. A third tab shows the model's overall test results.
 
+The main number shown is the median of the predicted strikeout distribution
+(a whole number), which has a lower average miss than the blend's mean; the
+mean is shown next to it and is what the "chance of" figures use.
+
 Predictions are honest walk-forward ones: every season from 2022 on is
 predicted by the linear + gradient-boosting blend fit only on the seasons
 before it. 2021 has no earlier season to
@@ -33,6 +37,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from build_features import FEATURES, FEATURES_PATH, TARGET  # noqa: E402
+from distribution import PROB_METHOD, Distribution, median_from_pmf  # noqa: E402
 from predict_upcoming import predict_upcoming  # noqa: E402
 from train import baseline_predict, make_blend  # noqa: E402
 
@@ -86,6 +91,12 @@ def load_predictions() -> pd.DataFrame:
         model = make_blend().fit(train[FEATURES], train[TARGET])
         test["pred_model"] = np.clip(model.predict(test[FEATURES]), 0, None)
         test["pred_baseline"] = baseline_predict(test, float(train[TARGET].mean()))
+        # Median: distribution fit on the previous season's walk-forward predictions (Poisson for the first).
+        dist = Distribution("poisson")
+        if parts:
+            prev = parts[-1]
+            dist = Distribution(PROB_METHOD).fit(prev[TARGET], prev["pred_model"])
+        test["pred_median"] = median_from_pmf(dist.pmf(test["pred_model"]))
         parts.append(test)
     return pd.concat(parts, ignore_index=True)
 
@@ -128,21 +139,23 @@ def upcoming_tab(preds: pd.DataFrame) -> None:
 
     # Typical miss, from the walk-forward predictions of the latest season.
     latest = preds[preds["season"] == preds["season"].max()]
-    resid = latest[TARGET] - latest["pred_model"]
+    resid = latest[TARGET] - latest["pred_median"]
     lo, hi = resid.quantile([0.1, 0.9])
 
     def label(r) -> str:
         return (f"{r.pitcher_name} ({team(r.team_id)}), {r.game_date:%b %d} "
                 f"{'vs' if r.is_home == 1 else '@'} {team(r.opponent_id)}")
 
-    options = list(up.sort_values(["game_date", "pred_model"], ascending=[True, False]).index)
+    options = list(up.sort_values(["game_date", "pred_median", "pred_model"],
+                                  ascending=[True, False, False]).index)
     choice = st.selectbox("Pitcher", options, format_func=lambda i: label(up.loc[i]))
     g = up.loc[choice]
 
     st.subheader(label(g))
     m1, m2, m3 = st.columns(3)
-    m1.metric("Model prediction", f"{g['pred_model']:.1f} K")
-    m2.metric("Likely range", f"{max(0, round(g['pred_model'] + lo))}-{round(g['pred_model'] + hi)} K",
+    m1.metric("Model prediction", f"{g['pred_median']:.0f} K", help=f"Most likely count (median). Average: "
+              f"{g['pred_model']:.1f} K")
+    m2.metric("Likely range", f"{max(0, round(g['pred_median'] + lo))}-{round(g['pred_median'] + hi)} K",
               help="Middle 80% of the model's misses last season, added to this prediction")
     m3.metric("Naive baseline", f"{g['pred_baseline']:.1f} K", help="Season-to-date K per start before this game")
     if pd.notna(g["actual_strikeouts"]):
@@ -167,7 +180,8 @@ def upcoming_tab(preds: pd.DataFrame) -> None:
         st.dataframe(pd.DataFrame({
             "Date": past["game_date"].dt.strftime("%Y-%m-%d"),
             "Opponent": opponents(past),
-            "Predicted": past["pred_model"].round(1),
+            "Predicted": past["pred_median"].astype(int),
+            "Average": past["pred_model"].round(1),
             "Actual": past[TARGET].astype(int),
             "Batters faced": past["batters_faced"],
         }).iloc[::-1], hide_index=True, width="stretch")
@@ -178,7 +192,8 @@ def upcoming_tab(preds: pd.DataFrame) -> None:
         "Pitcher": up["pitcher_name"],
         "Team": up["team_id"].map(team),
         "Opponent": opponents(up),
-        "Predicted K": up["pred_model"].round(1),
+        "Predicted K": up["pred_median"].astype(int),
+        "Average K": up["pred_model"].round(1),
         "Chance of 6+ K": up["p_6plus"].map("{:.0%}".format) if "p_6plus" in up else None,
         "Baseline K": up["pred_baseline"].round(1),
         "Status": up["status"],
@@ -204,11 +219,12 @@ def lookup_tab(preds: pd.DataFrame) -> None:
     st.subheader(f"{g['pitcher_name']}, {g['game_date']:%B %d, %Y} "
                  f"{'vs' if g['is_home'] == 1 else '@'} {team(g['opponent_id'])}")
     m1, m2, m3 = st.columns(3)
-    m1.metric("Model prediction", f"{g['pred_model']:.1f} K")
-    m2.metric("Actual", f"{int(g[TARGET])} K", f"{g[TARGET] - g['pred_model']:+.1f} vs prediction",
+    m1.metric("Model prediction", f"{g['pred_median']:.0f} K", help=f"Most likely count (median). Average: "
+              f"{g['pred_model']:.1f} K")
+    m2.metric("Actual", f"{int(g[TARGET])} K", f"{g[TARGET] - g['pred_median']:+.0f} vs prediction",
               delta_color="off")
     m3.metric("Naive baseline", f"{g['pred_baseline']:.1f} K", help="Season-to-date K per start before this game")
-    st.caption("The model's typical miss is about 1.8 strikeouts either way; much of a single game "
+    st.caption("The model's typical miss is about 1.7 strikeouts either way; much of a single game "
                "is luck and how long the manager leaves the starter in.")
 
     with st.expander("What the model knew before this game"):
@@ -218,16 +234,17 @@ def lookup_tab(preds: pd.DataFrame) -> None:
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
     st.markdown(f"**{g['pitcher_name']}'s {season} season**")
-    chart = games.set_index("game_date")[[TARGET, "pred_model"]].rename(
-        columns={TARGET: "Actual", "pred_model": "Predicted"})
+    chart = games.set_index("game_date")[[TARGET, "pred_median"]].rename(
+        columns={TARGET: "Actual", "pred_median": "Predicted"})
     st.line_chart(chart, y_label="Strikeouts")
-    mae = (games[TARGET] - games["pred_model"]).abs().mean()
+    mae = (games[TARGET] - games["pred_median"]).abs().mean()
     st.caption(f"Average miss this season: {mae:.2f} K over {len(games)} starts.")
 
     table = pd.DataFrame({
         "Date": games["game_date"].dt.strftime("%Y-%m-%d"),
         "Opponent": opponents(games),
-        "Predicted": games["pred_model"].round(1),
+        "Predicted": games["pred_median"].astype(int),
+        "Average": games["pred_model"].round(1),
         "Actual": games[TARGET].astype(int),
         "Baseline": games["pred_baseline"].round(1),
         "Batters faced": games["batters_faced"],
@@ -252,7 +269,8 @@ def results_tab(preds: pd.DataFrame) -> None:
     st.markdown("**This app's predictions, by season** (each season predicted from the seasons before it)")
     by_season = preds.groupby("season").apply(lambda d: pd.Series({
         "Starts": len(d),
-        "Model MAE": (d[TARGET] - d["pred_model"]).abs().mean(),
+        "Model MAE": (d[TARGET] - d["pred_median"]).abs().mean(),
+        "Model MAE (average)": (d[TARGET] - d["pred_model"]).abs().mean(),
         "Baseline MAE": (d[TARGET] - d["pred_baseline"]).abs().mean(),
     }), include_groups=False).reset_index()
     by_season["Starts"] = by_season["Starts"].astype(int)

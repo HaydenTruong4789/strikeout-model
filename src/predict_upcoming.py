@@ -6,8 +6,11 @@ predicts with the linear + gradient-boosting blend refit on every completed
 start (the best option in ``src/compare_models.py``). An opponent with no posted lineup yet
 is given its lineup from its previous game.
 
-Each prediction also carries the chance of 3+ through 9+ strikeouts
-(``p_3plus`` ... ``p_9plus``, see ``src/distribution.py``).
+The headline prediction is ``pred_median``, the median of the predicted
+strikeout distribution (a whole number; lower MAE than the mean, see
+``src/compare_accuracy.py``). ``pred_model`` is the blend's mean, which the
+chances of 3+ through 9+ strikeouts (``p_3plus`` ... ``p_9plus``) are built
+from (see ``src/distribution.py``).
 
 A game that is already under way or finished today, but not yet in the cache,
 is still predicted from pre-game information only, with its actual strikeouts
@@ -32,7 +35,7 @@ import numpy as np
 import pandas as pd
 
 from build_features import FEATURES, PROCESSED_DIR, TARGET, build_features
-from distribution import PROB_METHOD, THRESHOLDS, Distribution, prob_at_least
+from distribution import PROB_METHOD, THRESHOLDS, Distribution, median_from_pmf, prob_at_least
 from fetch_data import fetch_upcoming, load_raw, make_session
 from train import baseline_predict, make_blend
 
@@ -62,6 +65,7 @@ def predict_upcoming(days: int = 3, today: date | None = None) -> pd.DataFrame:
     early, prev = history[history["season"] < latest], history[history["season"] == latest]
     mu_prev = np.clip(make_blend().fit(early[FEATURES], early[TARGET]).predict(prev[FEATURES]), 0, None)
     pmf = Distribution(PROB_METHOD).fit(prev[TARGET], mu_prev).pmf(nxt["pred_model"])
+    nxt["pred_median"] = median_from_pmf(pmf)
     for t in THRESHOLDS:
         nxt[f"p_{t}plus"] = prob_at_least(pmf, t)
     nxt["trained_through"] = history["game_date"].max()
@@ -84,8 +88,8 @@ def main(argv: list[str] | None = None) -> int:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     preds.to_parquet(UPCOMING_PATH, index=False)
     print(f"Model trained on starts through {preds['trained_through'].iloc[0]:%Y-%m-%d}")
-    table = preds[["game_date", "pitcher_name", "team_id", "opponent_id", "status", "pred_model",
-                   "pred_baseline", "actual_strikeouts"]].copy()
+    table = preds[["game_date", "pitcher_name", "team_id", "opponent_id", "status", "pred_median",
+                   "pred_model", "pred_baseline", "actual_strikeouts"]].copy()
     table["game_date"] = table["game_date"].dt.strftime("%Y-%m-%d")
     print(table.round(2).to_string(index=False))
     print(f"\nWrote {len(preds)} rows to {UPCOMING_PATH.relative_to(ROOT)}")

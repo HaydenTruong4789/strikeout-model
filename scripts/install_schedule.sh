@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Install (or reinstall) a macOS launchd job that runs scripts/update_data.sh
-# every 5 days. If the Mac is asleep when it's due, it runs on wake; it runs
-# only while you're logged in. Remove with: scripts/install_schedule.sh --remove
+# every day at 10:00. If the Mac is asleep then, it runs once on wake; it runs
+# only while you're logged in. (A calendar time is used because launchd's
+# StartInterval timer restarts at every login and reboot, so an every-5-days
+# interval never came due.) Remove with: scripts/install_schedule.sh --remove
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LABEL="com.strikeout-model.update"
@@ -24,7 +26,7 @@ cat > "$PLIST" <<PLIST
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key>
   <array><string>/bin/bash</string><string>$ROOT/scripts/update_data.sh</string></array>
-  <key>StartInterval</key><integer>432000</integer>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
   <key>RunAtLoad</key><false/>
   <key>StandardOutPath</key><string>$ROOT/logs/launchd.log</string>
   <key>StandardErrorPath</key><string>$ROOT/logs/launchd.log</string>
@@ -32,5 +34,5 @@ cat > "$PLIST" <<PLIST
 </plist>
 PLIST
 launchctl bootstrap "$DOMAIN" "$PLIST"
-echo "Installed $LABEL: runs $ROOT/scripts/update_data.sh every 5 days"
+echo "Installed $LABEL: runs $ROOT/scripts/update_data.sh daily at 10:00"
 echo "Run it now with: launchctl kickstart $DOMAIN/$LABEL"

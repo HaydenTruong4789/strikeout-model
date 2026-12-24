@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-20T13:36:37",
+  "generated_at": "2026-12-24T10:09:12",
   "train_seasons": [
     2021,
     2022,
@@ -9,8 +9,8 @@
   ],
   "test_season": 2026,
   "n_train": 24712,
-  "n_test": 4928,
-  "data_through": "2026-10-19",
+  "n_test": 4938,
+  "data_through": "2026-10-28",
   "features": [
     "fb_velo_last3",
     "fb_velo_last5",
@@ -53,93 +53,93 @@
   "rf_cv_mae": 1.775,
   "metrics": {
     "baseline": {
-      "mae": 1.8772,
-      "rmse": 2.3499,
-      "r2": 0.1144,
+      "mae": 1.8782,
+      "rmse": 2.3512,
+      "r2": 0.1122,
       "mae_improvement_pct": 0.0,
       "rmse_improvement_pct": 0.0
     },
     "linear": {
       "mae": 1.7356,
-      "rmse": 2.171,
-      "r2": 0.2441,
-      "mae_improvement_pct": 7.54,
-      "rmse_improvement_pct": 7.61
+      "rmse": 2.1709,
+      "r2": 0.2431,
+      "mae_improvement_pct": 7.59,
+      "rmse_improvement_pct": 7.67
     },
     "random_forest": {
-      "mae": 1.7343,
-      "rmse": 2.1702,
-      "r2": 0.2446,
-      "mae_improvement_pct": 7.61,
-      "rmse_improvement_pct": 7.65
+      "mae": 1.7341,
+      "rmse": 2.1698,
+      "r2": 0.2439,
+      "mae_improvement_pct": 7.67,
+      "rmse_improvement_pct": 7.72
     }
   },
   "ablation": {
     "core": {
       "n_features": 16,
       "linear": {
-        "mae": 1.7619,
-        "rmse": 2.1968,
-        "r2": 0.226
+        "mae": 1.7623,
+        "rmse": 2.1969,
+        "r2": 0.2249
       },
       "random_forest": {
-        "mae": 1.7543,
-        "rmse": 2.1942,
-        "r2": 0.2278
+        "mae": 1.7544,
+        "rmse": 2.1941,
+        "r2": 0.2269
       }
     },
     "core + matchup": {
       "n_features": 27,
       "linear": {
-        "mae": 1.7399,
-        "rmse": 2.1753,
-        "r2": 0.2411
+        "mae": 1.7397,
+        "rmse": 2.175,
+        "r2": 0.2403
       },
       "random_forest": {
-        "mae": 1.7371,
-        "rmse": 2.173,
-        "r2": 0.2427
+        "mae": 1.7369,
+        "rmse": 2.1725,
+        "r2": 0.242
       }
     },
     "core + context": {
       "n_features": 21,
       "linear": {
-        "mae": 1.7572,
-        "rmse": 2.1924,
-        "r2": 0.2291
+        "mae": 1.7578,
+        "rmse": 2.1929,
+        "r2": 0.2277
       },
       "random_forest": {
-        "mae": 1.7517,
-        "rmse": 2.1924,
-        "r2": 0.2291
+        "mae": 1.752,
+        "rmse": 2.1925,
+        "r2": 0.228
       }
     },
     "all": {
       "n_features": 32,
       "linear": {
         "mae": 1.7356,
-        "rmse": 2.171,
-        "r2": 0.2441
+        "rmse": 2.1709,
+        "r2": 0.2431
       },
       "random_forest": {
-        "mae": 1.7343,
-        "rmse": 2.1702,
-        "r2": 0.2446
+        "mae": 1.7341,
+        "rmse": 2.1698,
+        "r2": 0.2439
       }
     }
   },
   "leak_demo": {
     "leaky_feature": "batters_faced",
     "linear": {
-      "mae": 1.6287,
-      "rmse": 2.055,
-      "r2": 0.3227,
+      "mae": 1.6285,
+      "rmse": 2.0547,
+      "r2": 0.3219,
       "mae_drop_vs_clean_pct": 6.2
     },
     "random_forest": {
-      "mae": 1.6192,
-      "rmse": 2.0483,
-      "r2": 0.3271,
+      "mae": 1.619,
+      "rmse": 2.0478,
+      "r2": 0.3265,
       "mae_drop_vs_clean_pct": 6.6
     }
   },
@@ -148,59 +148,59 @@
     "leaky_passed": false
   },
   "noise": {
-    "var_k": 6.235,
-    "mean_k": 4.689,
-    "binomial_noise_floor": 3.63,
-    "noise_share_of_variance": 0.582,
-    "r2_ceiling_estimate": 0.418,
+    "var_k": 6.227,
+    "mean_k": 4.688,
+    "binomial_noise_floor": 3.629,
+    "noise_share_of_variance": 0.583,
+    "r2_ceiling_estimate": 0.417,
     "models": {
       "baseline": {
-        "mse": 5.522,
-        "share_of_explainable_variance_captured": 0.274
+        "mse": 5.528,
+        "share_of_explainable_variance_captured": 0.269
       },
       "linear": {
         "mse": 4.713,
-        "share_of_explainable_variance_captured": 0.584
+        "share_of_explainable_variance_captured": 0.583
       },
       "random_forest": {
-        "mse": 4.71,
+        "mse": 4.708,
         "share_of_explainable_variance_captured": 0.585
       }
     }
   },
   "quality_gate_passed": true,
   "feature_importance": {
-    "k_per_start_ewm": 0.2005,
-    "pitches_last5": 0.0289,
-    "pitcher_k_rate_vs_lineup": 0.0193,
-    "lineup_k_rate_vs_hand": 0.0165,
-    "bf_last5": 0.0138,
-    "n_prior_starts": 0.0116,
-    "matchup_whiff_rate": 0.0103,
-    "park_k_factor": 0.0054,
-    "fb_velo_last3": 0.0039,
-    "usage_fb_hi_last5": 0.0032,
-    "is_home": 0.0032,
-    "season_k_per_start": 0.0029,
-    "fb_velo_last5": 0.0027,
-    "opp_k_rate_last30": 0.002,
-    "first_start_of_season": 0.0019,
-    "lineup_whiff_os": 0.0017,
-    "lineup_platoon_adv_share": 0.0012,
-    "usage_os_last5": 0.001,
-    "rest_days": 0.0009,
-    "whiff_rate_last5": 0.0008,
-    "season_k_rate": 0.0008,
-    "k_rate_ewm": 0.0006,
-    "usage_brk_last5": 0.0004,
-    "whiff_rate_last3": 0.0004,
-    "k_per_bf_last5": 0.0002,
+    "k_per_start_ewm": 0.2029,
+    "pitches_last5": 0.0285,
+    "pitcher_k_rate_vs_lineup": 0.0198,
+    "lineup_k_rate_vs_hand": 0.0155,
+    "bf_last5": 0.0136,
+    "n_prior_starts": 0.0119,
+    "matchup_whiff_rate": 0.0097,
+    "park_k_factor": 0.0051,
+    "fb_velo_last3": 0.0037,
+    "season_k_per_start": 0.0032,
+    "usage_fb_hi_last5": 0.003,
+    "is_home": 0.003,
+    "fb_velo_last5": 0.0025,
+    "first_start_of_season": 0.0018,
+    "lineup_whiff_os": 0.0018,
+    "opp_k_rate_last30": 0.0017,
+    "rest_days": 0.0013,
+    "lineup_platoon_adv_share": 0.0011,
+    "whiff_rate_last5": 0.001,
+    "season_k_rate": 0.0009,
+    "k_rate_ewm": 0.0008,
+    "usage_os_last5": 0.0008,
+    "usage_brk_last5": 0.0005,
+    "whiff_rate_last3": 0.0005,
+    "lineup_whiff_fb_hi": 0.0003,
     "is_lhp": 0.0001,
     "wind_out_mph": 0.0001,
-    "lineup_whiff_brk": 0.0001,
-    "day_game": -0.0,
-    "roof_closed": -0.0,
-    "lineup_whiff_fb_hi": -0.0,
-    "ump_k_factor": -0.0001
+    "day_game": 0.0,
+    "roof_closed": 0.0,
+    "ump_k_factor": -0.0001,
+    "lineup_whiff_brk": -0.0001,
+    "k_per_bf_last5": -0.0001
   }
 }

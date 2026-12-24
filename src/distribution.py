@@ -80,6 +80,16 @@ class Distribution:
         return negbin_pmf(mu, self.alpha)
 
 
+def median_from_pmf(pmf: np.ndarray) -> np.ndarray:
+    """The median strikeout count of each row: the headline prediction.
+
+    Strikeouts are whole numbers and the distribution is skewed, so the median
+    has a lower MAE than the mean (about 0.019 lower in both 2025 and 2026,
+    ``src/compare_accuracy.py``). The mean is still what the probabilities use.
+    """
+    return (np.cumsum(pmf, axis=1) >= 0.5).argmax(axis=1).astype(float)
+
+
 def prob_at_least(pmf: np.ndarray, t: int) -> np.ndarray:
     return pmf[:, t:].sum(axis=1)
 

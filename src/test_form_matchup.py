@@ -179,7 +179,8 @@ def main(argv: list[str] | None = None) -> int:
     for title, grp in desc:
         for r in grp:
             lines.append(f"| {title} | {r['group']} | {r['n']} | {r['mean']:+.3f} [{r['lo']:+.3f}, {r['hi']:+.3f}] |")
-    lines += ["", "## Coverage and correlation with strikeouts", "", "| Feature | Coverage | Corr with K |", "|---|---|---|"]
+    lines += ["", "## Coverage and correlation with strikeouts", "",
+              "| Feature | Coverage | Corr with K |", "|---|---|---|"]
     lines += [f"| {c} | {cover[c]:.3f} | {corr[c]:+.3f} |" for c in NEW]
     lines += ["", "## Leakage check (rebuilt with data cut off before each date)", "", *[f"- {x}" for x in leak], ""]
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)

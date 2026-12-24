@@ -31,8 +31,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from fetch_data import (BREAKING_TYPES, FASTBALL_CLASS_TYPES, OFFSPEED_TYPES, STATCAST_RAW_DIR, STRIKEOUT_EVENTS,
-                        SWING_DESCRIPTIONS, WHIFF_DESCRIPTIONS)
+from fetch_data import (
+    BREAKING_TYPES,
+    FASTBALL_CLASS_TYPES,
+    OFFSPEED_TYPES,
+    STATCAST_RAW_DIR,
+    STRIKEOUT_EVENTS,
+    SWING_DESCRIPTIONS,
+    WHIFF_DESCRIPTIONS,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT_PATH = ROOT / "reports" / "chase_patterns.md"
@@ -148,7 +155,8 @@ def batter_response(df: pd.DataFrame) -> tuple[list[str], list[str]]:
     two_oz["off"] = pd.cut(two_oz["off_in"], bins, labels=labels, right=False)
 
     def res(g):
-        return pd.Series({"pitches": len(g), "chase": g["swing"].mean(), "whiff per chase": g.loc[g["swing"], "whiff"].mean(),
+        return pd.Series({"pitches": len(g), "chase": g["swing"].mean(),
+                          "whiff per chase": g.loc[g["swing"], "whiff"].mean(),
                           "foul": g["foul"].mean(), "strikeout": g["k"].mean(), "in play": g["in_play"].mean()})
     off = two_oz.groupby("off", observed=True).apply(res)
     off.index.name = "Distance off the zone"
@@ -158,8 +166,8 @@ def batter_response(df: pd.DataFrame) -> tuple[list[str], list[str]]:
     two_oz = two_oz.join(early, on=["batter", "season"])
     two_oz = two_oz.dropna(subset=["early_chase"])
     if two_oz["early_chase"].nunique() < 3:
-        return table(off, {**FMT, "chase": pct, "whiff per chase": pct, "foul": pct, "strikeout": pct, "in play": pct}), \
-            ["Not enough batters with 150+ early-count pitches out of the zone."]
+        fmt = {**FMT, "chase": pct, "whiff per chase": pct, "foul": pct, "strikeout": pct, "in play": pct}
+        return table(off, fmt), ["Not enough batters with 150+ early-count pitches out of the zone."]
     two_oz["tend"] = pd.qcut(two_oz["early_chase"], 3, labels=["low chasers", "middle", "high chasers"])
     tend = two_oz.groupby("tend", observed=True).apply(res)
     tend.index.name = "Batter (O-Swing% before 2 strikes)"
@@ -184,14 +192,16 @@ def positions_at(df: pd.DataFrame, y_target: float) -> tuple[np.ndarray, np.ndar
 
 
 def tunneling(df: pd.DataFrame) -> tuple[list[str], list[str], list[str]]:
-    d = df.dropna(subset=["vx0", "vy0", "vz0", "ax", "ay", "az", "release_pos_x", "release_pos_z", "plate_x", "plate_z"]).copy()
+    need = ["vx0", "vy0", "vz0", "ax", "ay", "az", "release_pos_x", "release_pos_z", "plate_x", "plate_z"]
+    d = df.dropna(subset=need).copy()
     d["tx"], d["tz"] = positions_at(d, DECISION_Y)
     same_pa = (d["game_pk"].eq(d["game_pk"].shift()) & d["at_bat_number"].eq(d["at_bat_number"].shift()))
     for c in ["tx", "tz", "plate_x", "plate_z", "release_pos_x", "release_pos_z", "pitch_type", "fam"]:
         d["prev_" + c] = d[c].shift().where(same_pa)
     pairs = d[same_pa & (d["pitch_type"] != d["prev_pitch_type"])].copy()
     pairs["tunnel_in"] = np.hypot(pairs["tx"] - pairs["prev_tx"], pairs["tz"] - pairs["prev_tz"]) * 12
-    pairs["plate_in"] = np.hypot(pairs["plate_x"] - pairs["prev_plate_x"], pairs["plate_z"] - pairs["prev_plate_z"]) * 12
+    pairs["plate_in"] = np.hypot(pairs["plate_x"] - pairs["prev_plate_x"],
+                                 pairs["plate_z"] - pairs["prev_plate_z"]) * 12
     pairs["release_in"] = np.hypot(pairs["release_pos_x"] - pairs["prev_release_pos_x"],
                                    pairs["release_pos_z"] - pairs["prev_release_pos_z"]) * 12
     two_oz = pairs[(pairs["strikes"] == 2) & pairs["oz"]].copy()
@@ -212,7 +222,8 @@ def tunneling(df: pd.DataFrame) -> tuple[list[str], list[str], list[str]]:
     two_oz["off_bin"] = pd.cut(two_oz["off_in"], [0, 2, 4, 6, 9, np.inf], right=False)
     held = two_oz.groupby("off_bin", observed=True).apply(
         lambda g: pd.Series({"n": len(g), "r": np.corrcoef(g["tunnel_in"], g["swing"].astype(float))[0, 1]}))
-    held.index = held.index.astype(str); held.index.name = "Inches off the zone"
+    held.index = held.index.astype(str)
+    held.index.name = "Inches off the zone"
     held_md = table(held, FMT)
 
     # Pitchers: average fastball -> breaking/offspeed tunnel gap vs two-strike chase rate he gets.
@@ -227,7 +238,8 @@ def tunneling(df: pd.DataFrame) -> tuple[list[str], list[str], list[str]]:
         r1 = np.corrcoef(per["tunnel"], per["chase2"])[0, 1]
         r2 = np.corrcoef(per["release"], per["chase2"])[0, 1]
         slope = np.polyfit(per["tunnel"], per["chase2"], 1)[0]
-        lines = [f"- {len(per)} pitchers with 300+ fastball-then-breaking/offspeed pairs and 200+ two-strike pitches out of the zone.",
+        lines = [f"- {len(per)} pitchers with 300+ fastball-then-breaking/offspeed pairs and 200+ two-strike "
+                 "pitches out of the zone.",
                  f"- Correlation between his median tunnel gap and the two-strike chase rate he gets: r = {r1:+.3f} "
                  f"({100 * slope:+.2f} points of chase rate per extra inch of gap).",
                  f"- Correlation between his median release-point gap and that chase rate: r = {r2:+.3f}."]
@@ -240,11 +252,13 @@ def zero_two(df: pd.DataFrame) -> list[str]:
                                    brk=("fam", lambda s: (s == "breaking").mean()), k=("k", "mean"))
     per = per[per["n"] >= 100]
     q = per[["oz", "brk", "k"]].quantile([0.1, 0.5, 0.9])
-    q.index = ["10th percentile", "median", "90th percentile"]; q.index.name = "Pitchers with 100+ 0-2 pitches"
+    q.index = ["10th percentile", "median", "90th percentile"]
+    q.index.name = "Pitchers with 100+ 0-2 pitches"
     q.columns = ["out of zone", "breaking balls", "strikeout on pitch"]
     r = np.corrcoef(per["oz"], per["k"])[0, 1] if len(per) > 20 else np.nan
-    return table(q, {c: pct for c in q.columns}) + ["", f"Across {len(per)} pitchers, going out of the zone more often on 0-2 "
-                                                     f"and strikeouts per 0-2 pitch correlate at r = {r:+.3f}."]
+    return table(q, {c: pct for c in q.columns}) + [
+        "", f"Across {len(per)} pitchers, going out of the zone more often on 0-2 "
+            f"and strikeouts per 0-2 pitch correlate at r = {r:+.3f}."]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -258,13 +272,15 @@ def main(argv: list[str] | None = None) -> int:
     tun_md, held_md, per_lines = tunneling(df)
     lines = [
         "# How strikeouts happen: two strikes, chases and tunneling", "",
-        f"Statcast pitches from {df['game_date'].min()} to {df['game_date'].max()} ({len(df):,} pitches, regular season "
+        f"Statcast pitches from {df['game_date'].min()} to {df['game_date'].max()} ({len(df):,} pitches, "
+        "regular season "
         "and postseason). Out of the zone = Statcast zone 11-14. Chase = a swing at a pitch out of the zone.", "",
         "## 1. Every count", "", *by_count(df), "",
         "## 2. 0-2 counts, pitcher by pitcher", "", *zero_two(df), "",
         "## 3. Two strikes, by pitch family", "", *fam_md, "",
         "## 4. Two strikes, by pitch type (2,000+ pitches)", "", *typ_md, "",
-        "## 5. How batters respond to two-strike pitches out of the zone", "", "By how far off the zone:", "", *off_md, "",
+        "## 5. How batters respond to two-strike pitches out of the zone", "",
+        "By how far off the zone:", "", *off_md, "",
         "By the batter's own chase tendency before two strikes (thirds):", "", *tend_md, "",
         "## 6. Tunneling", "",
         "Tunnel gap = distance between this pitch and the previous one in the at-bat when both are about 24 ft in "

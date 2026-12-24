@@ -53,7 +53,8 @@ def leakage_check(df: pd.DataFrame, lineups: pd.DataFrame, chase: dict, n_dates:
         lu = lineups[pd.to_datetime(lineups["game_date"]) <= d]
         rows = df[df["game_date"] == d]
         hist = df[df["game_date"] <= d]
-        a = add_chase_features(hist, lu, cut).set_index(["game_pk", "pitcher_id"]).loc[rows.set_index(["game_pk", "pitcher_id"]).index]
+        key = ["game_pk", "pitcher_id"]
+        a = add_chase_features(hist, lu, cut).set_index(key).loc[rows.set_index(key).index]
         b = df.set_index(["game_pk", "pitcher_id"]).loc[a.index]
         for c in CHASE_FEATURES:
             same = np.allclose(a[c].to_numpy(float), b[c].to_numpy(float), equal_nan=True)
@@ -111,7 +112,8 @@ def main(argv: list[str] | None = None) -> int:
         cells = " | ".join(f"{r['base']:.4f} → {r['new']:.4f} | {r['diff']:+.4f} [{r['lo']:+.4f}, {r['hi']:+.4f}]"
                            for r in per)
         lines.append(f"| {name} | {cells} | {v} |")
-    lines += ["", "## Coverage and correlation with strikeouts", "", "| Feature | Coverage | Corr with K |", "|---|---|---|"]
+    lines += ["", "## Coverage and correlation with strikeouts", "",
+              "| Feature | Coverage | Corr with K |", "|---|---|---|"]
     lines += [f"| {c} | {cover[c]:.3f} | {corr[c]:+.3f} |" for c in CHASE_FEATURES]
     lines += ["", "## Leakage check (rebuilt with data cut off before each date)", "", *[f"- {x}" for x in leak], ""]
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
