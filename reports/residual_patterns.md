@@ -32,3 +32,19 @@ The pattern is real but too small to move MAE: a bias of 0.2-0.4 K on a fifth of
 - Teams, opponents and individual pitchers: a group's average miss in 2023-24 does not predict its average miss in 2025-26 (correlations 0.18, -0.05 and -0.07).
 - A pitcher's misses earlier in the season barely predict his next one (correlation 0.02-0.06).
 - No month, rest, park, umpire, lineup or prediction-level group passed the test.
+
+## What the lineup faced in its previous game
+
+Built from each batting team's previous game (always an earlier date): did the opposing starter's hand switch from yesterday, how many games in a row the lineup has faced this hand, yesterday's starter's velocity and K rate, how far the lineup beat or missed its K expectation yesterday, and days since it last played.
+
+| Test | 2025 diff [95% CI] | 2026 diff [95% CI] | Verdict |
+|---|---|---|---|
+| + opponent hand switch | -0.0003 [-0.0016, +0.0011] | -0.0004 [-0.0014, +0.0005] | noise |
+| + same-hand streak | -0.0001 [-0.0012, +0.0011] | +0.0000 [-0.0014, +0.0014] | noise |
+| + yesterday's starter velocity | +0.0012 [-0.0004, +0.0027] | -0.0015 [-0.0033, +0.0002] | noise |
+| + yesterday's starter K rate | +0.0008 [-0.0009, +0.0023] | -0.0009 [-0.0026, +0.0009] | noise |
+| + lineup K surprise yesterday | +0.0004 [-0.0010, +0.0019] | -0.0021 [-0.0040, -0.0003] | noise |
+| + days since lineup last played | +0.0006 [-0.0011, +0.0025] | -0.0011 [-0.0028, +0.0007] | noise |
+| + all six | +0.0003 [-0.0016, +0.0021] | -0.0002 [-0.0028, +0.0025] | noise |
+
+Mean miss after a hand switch is -0.03 K vs -0.05 K without one. Team by team, the switch effect in 2023-24 does not predict 2025-26 (correlation -0.08). The Dodgers strike out a bit more than predicted after a switch in both periods (+0.22, +0.39), but with about 125 such games per period that is within chance, and other teams show no carry-over.
